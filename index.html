@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sismógrafo ESP32 - Monitoreo en Tiempo Real</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Usamos una fuente chévere para mejor legibilidad */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* Gris claro de fondo */
+            transition: background-color 0.5s ease;
+        }
+    </style>
+    <!-- Carga de la librería MQTT (usando el cliente paho.mqtt.javascript vía CDN) -->
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="main-container" class="w-full max-w-lg mx-auto p-6 rounded-2xl shadow-2xl bg-white transition-all duration-500">
+        
+        <h1 class="text-3xl font-extrabold text-gray-800 mb-2 text-center">Sismógrafo en Vivo 🌍</h1>
+        <p class="text-sm text-gray-500 mb-6 text-center">Datos del ESP32 vía MQTT</p>
+
+        <!-- Contenedor de Alerta de Sismo -->
+        <div id="alert-box" class="p-4 rounded-xl text-center font-bold mb-6 transition-all duration-500 border border-transparent"
+             style="min-height: 80px;">
+            <p id="status-message" class="text-xl">Conectando al broker...</p>
+        </div>
+
+        <!-- Tarjetas de Datos -->
+        <div class="grid grid-cols-2 gap-4">
+            
+            <div class="p-5 bg-blue-50 rounded-xl shadow-lg border-b-4 border-blue-600">
+                <p class="text-xs font-semibold text-blue-600 uppercase">Magnitud (g)</p>
+                <p id="magnitude" class="text-4xl font-bold text-gray-900 mt-1">0.0000</p>
+                <p class="text-xs text-gray-500 mt-1">Vibración instantánea</p>
+            </div>
+
+            <div class="p-5 bg-green-50 rounded-xl shadow-lg border-b-4 border-green-600">
+                <p class="text-xs font-semibold text-green-600 uppercase">Ratio STA/LTA</p>
+                <p id="ratio" class="text-4xl font-bold text-gray-900 mt-1">0.000</p>
+                <p class="text-xs text-gray-500 mt-1">Relación de Energía</p>
+            </div>
+        </div>
+
+        <!-- Estado de la Conexión -->
+        <div class="mt-6 text-center">
+            <span id="connection-status" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gray-200 text-gray-700">
+                🔴 Desconectado
+            </span>
+            <p class="text-xs text-gray-400 mt-2">Broker: broker.hivemq.com</p>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURACIÓN MQTT (DEBE COINCIDIR CON EL ESP32) ---
+        const MQTT_BROKER = 'wss://broker.hivemq.com:8884/mqtt'; // WSS (WebSocket Seguro) es mejor para GitHub Pages
+        const MQTT_TOPIC = 'esp32/sismografo/data';
+        const TRIGGER_THRESHOLD = 3.0; // Umbral para activar la alerta de posible sismo
